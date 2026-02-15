@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Expiration Risk – Web Prototype (No React)</title>
+  <style>
+    :root{
+      --bg:#0b1220; --panel:#111b2e; --text:#e5e7eb; --muted:#9ca3af;
+      --border:rgba(255,255,255,.12); --shadow:0 8px 30px rgba(0,0,0,.35);
+      --hi:#ef4444; --med:#f59e0b; --lo:#22c55e; --accent:#60a5fa; --r:16px;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+    }
+    body{ margin:0; color:var(--text);
+      background: radial-gradient(1200px 700px at 20% 10%, rgba(96,165,250,.18), transparent 60%),
+                  radial-gradient(900px 600px at 80% 40%, rgba(34,197,94,.10), transparent 55%),
+                  var(--bg);
+    }
+    .app{ max-width:1100px; margin:0 auto; padding:18px 14px 40px; }
+    .top{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px; }
+    .brand{ display:flex; align-items:center; gap:10px; }
+    .logo{ width:34px; height:34px; border-radius:10px;
+      background:linear-gradient(135deg, rgba(96,165,250,.9), rgba(34,197,94,.7));
+      box-shadow:var(--shadow); border:1px solid rgba(255,255,255,.18);
+    }
+    h1{ margin:0; font-size:16px; }
+    .crumb{ margin-top:2px; font-size:12px; color:var(--muted); }
+    .btn{ border:1px solid var(--border); background:rgba(255,255,255,.06);
+      color:var(--text); padding:9px 12px; border-radius:12px; cursor:pointer; font-weight:700; font-size:13px;
+    }
+    .btn:hover{ background:rgba(255,255,255,.09); }
+    .btn.primary{ background:rgba(96,165,250,.20); border-color:rgba(96,165,250,.35); }
+    .layout{ display:grid; grid-template-columns:240px 1fr; gap:14px; }
+    @media (max-width: 900px){ .layout{ grid-template-columns:1fr; } }
+    .card{ border:1px solid var(--border); background:rgba(255,255,255,.04); border-radius:var(--r); box-shadow:var(--shadow); }
+    .nav{ padding:12px; }
+    .nav h2{ font-size:12px; color:var(--muted); letter-spacing:.12em; text-transform:uppercase; margin:4px 6px 10px; }
+    .navitem{ display:flex; align-items:center; justify-content:space-between; gap:10px;
+      padding:10px 10px; border-radius:12px; cursor:pointer; border:1px solid transparent;
+    }
+    .navitem small{ color:var(--muted); font-weight:700; }
+    .navitem:hover{ background:rgba(255,255,255,.05); }
+    .navitem.active{ background:rgba(96,165,250,.14); border-color:rgba(96,165,250,.25); }
+    .page{ padding:14px; }
+    .grid3{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+    @media (max-width:900px){ .grid3{ grid-template-columns:1fr; } }
+    .metric{ padding:14px; }
+    .metric h3{ margin:0 0 6px; font-size:14px; color:var(--muted); font-weight:800; }
+    .metric .value{ font-size:26px; font-weight:900; letter-spacing:-.02em; }
+    .metric .sub{ margin-top:6px; color:var(--muted); font-size:12px; }
+    .sectionTitle{ display:flex; align-items:flex-end; justify-content:space-between; gap:12px; padding:10px 4px 2px; }
+    .sectionTitle h2{ margin:0; font-size:18px; }
+    .sectionTitle p{ margin:0; color:var(--muted); font-size:12px; }
+    .toolbar{ display:flex; flex-wrap:wrap; gap:10px; padding:10px 4px 4px; align-items:center; }
+    .label{ font-size:11px; color:var(--muted); font-weight:900; letter-spacing:.06em; text-transform:uppercase; }
+    .field{ display:flex; flex-direction:column; gap:6px; }
+    select, input[type="search"]{
+      background:rgba(255,255,255,.05); border:1px solid var(--border); color:var(--text);
+      padding:10px 10px; border-radius:12px; outline:none; min-width: 170px; font-weight:750;
+    }
+    input[type="search"]{ min-width: 240px; }
+    .tablewrap{ overflow:auto; border-radius:14px; border:1px solid var(--border); margin-top:8px; }
+    table{ width:100%; border-collapse:collapse; min-width:880px; background:rgba(0,0,0,.15); }
+    th,td{ padding:12px 12px; border-bottom:1px solid rgba(255,255,255,.08); text-align:left; font-size:13px; }
+    th{ color:var(--muted); font-size:12px; letter-spacing:.06em; text-transform:uppercase; }
+    tr:hover td{ background:rgba(255,255,255,.03); }
+    .link{ color:var(--accent); font-weight:900; cursor:pointer; }
+    .pill{ display:inline-flex; align-items:center; padding:6px 10px; border-radius:999px; font-size:12px; font-weight:900; border:1px solid var(--border); }
+    .pill.hi{ background:rgba(239,68,68,.18); border-color:rgba(239,68,68,.35); }
+    .pill.med{ background:rgba(245,158,11,.18); border-color:rgba(245,158,11,.35); }
+    .pill.lo{ background:rgba(34,197,94,.18); border-color:rgba(34,197,94,.35); }
+    .twoCol{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:10px; }
+    @media (max-width:900px){ .twoCol{ grid-template-columns:1fr; } }
+    .kpi{ padding:12px; }
+    .kpi .k{ font-size:12px; color:var(--muted); font-weight:900; letter-spacing:.06em; text-transform:uppercase; }
+    .kpi .v{ font-size:20px; font-weight:950; margin-top:6px; }
+    .hint{ font-size:12px; color:var(--muted); margin-top:8px; line-height:1.45; }
+    .actionBtn{ text-align:left; padding:12px; border-radius:14px; border:1px solid var(--border);
+      background:rgba(255,255,255,.05); cursor:pointer; font-weight:900;
+    }
+    .actionBtn:hover{ background:rgba(255,255,255,.08); }
+    .toast{ position:fixed; left:50%; bottom:18px; transform:translateX(-50%);
+      background:rgba(17,27,46,.95); border:1px solid var(--border); padding:10px 12px; border-radius:14px;
+      box-shadow:var(--shadow); font-size:13px; display:none; max-width:min(720px, calc(100vw - 32px));
+    }
+    .toast b{ font-weight:950; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top card">
+      <div class="top">
+        <div class="brand">
+          <div class="logo" aria-hidden="true"></div>
+          <div>
+            <h1>SupplySight</h1>
+            <div class="crumb" id="crumb">Inventory Overview</div>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button class="btn" id="backBtn" style="display:none;">← Back</button>
+          <button class="btn" id="resetBtn">Reset demo</button>
+        </div>
+      </div>
+    </div>
+
+    <div style="height:12px;"></div>
+
+    <div class="layout">
+      <aside class="nav card">
+        <h2>Navigate</h2>
+        <div class="navitem active" data-page="dashboard">
+          <div>
+            <div style="font-weight:950;">Inventory overview</div>
+            <small>Snapshot + priorities</small>
+          </div>
+          <div style="color:var(--muted); font-weight:900;">⌘1</div>
+        </div>
+        <div class="navitem" data-page="risk">
+          <div>
+            <div style="font-weight:950;">Expiration risk</div>
+            <small>Next 30 days</small>
+          </div>
+          <div style="color:var(--muted); font-weight:900;">⌘2</div>
+        </div>
+        <div class="navitem" data-page="finder">
+          <div>
+            <div style="font-weight:950;">Supply finder</div>
+            <small>Scan or search</small>
+          </div>
+          <div style="color:var(--muted); font-weight:900;">⌘3</div>
+        </div>
+        <div class="hint">
+          Tip: This version has <b>no external libraries</b> (works offline). It’s meant for quick usability testing.
+        </div>
+      </aside>
+
+      <main id="main"></main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  const DATA = [
+    { id:"A1", item:"Ortho implant kit, Type A", location:"OR – Main", qty:12, exp:"2026-03-15", risk:"High", action:"Reallocate to high-use OR", valueAtRisk:24000, usage30:3 },
+    { id:"B2", item:"Insulin vials, 10 ml", location:"Pharmacy", qty:40, exp:"2026-03-02", risk:"High", action:"Move to high-volume clinic", valueAtRisk:18000, usage30:22 },
+    { id:"C3", item:"IV tubing set, standard", location:"Med-Surg", qty:150, exp:"2026-03-05", risk:"Medium", action:"Prioritize use on Med-Surg", valueAtRisk:6200, usage30:120 },
+    { id:"D4", item:"Surgical gloves, size M", location:"Central Supply", qty:500, exp:"2026-03-20", risk:"Low", action:"Monitor only", valueAtRisk:2100, usage30:900 },
+    { id:"E5", item:"Contrast media, 100 ml", location:"Radiology", qty:28, exp:"2026-03-10", risk:"Medium", action:"Schedule high-use slots", valueAtRisk:8400, usage30:17 },
+    { id:"F6", item:"Suture pack, 2-0", location:"OR – East", qty:90, exp:"2026-03-22", risk:"Low", action:"Use-first reminder", valueAtRisk:1300, usage30:140 },
+    { id:"G7", item:"Antibiotic IV, Cefazolin", location:"Pharmacy", qty:66, exp:"2026-03-06", risk:"High", action:"Move to inpatient units", valueAtRisk:9900, usage30:55 },
+  ];
+
+  const $ = (sel)=>document.querySelector(sel);
+  const main = $("#main");
+  const crumb = $("#crumb");
+  const backBtn = $("#backBtn");
+  const resetBtn = $("#resetBtn");
+  const toast = $("#toast");
+
+  let state = { page:"dashboard", selected:null,
+    filters:{ windowDays:30, location:"All", risk:"All", q:"" }
+  };
+
+  function today(){ return new Date("2026-02-15T00:00:00"); } // fixed for demo
+  function daysUntil(iso){
+    const d = new Date(iso+"T00:00:00");
+    return Math.ceil((d - today()) / (1000*60*60*24));
+  }
+  function money(n){
+    return n.toLocaleString(undefined,{style:"currency",currency:"USD",maximumFractionDigits:0});
+  }
+  function pill(risk){
+    const cls = risk==="High"?"hi":risk==="Medium"?"med":"lo";
+    return `<span class="pill ${cls}">${risk}</span>`;
+  }
+  function setActiveNav(page){
+    document.querySelectorAll(".navitem").forEach(el=>{
+      el.classList.toggle("active", el.dataset.page===page || (page==="detail" && el.dataset.page==="risk"));
+    });
+  }
+  function showToast(title,msg){
+    toast.innerHTML = `<b>${title}</b> <span style="color:var(--muted)">${msg}</span>`;
+    toast.style.display = "block";
+    clearTimeout(window.__t);
+    window.__t = setTimeout(()=>{ toast.style.display="none"; }, 4200);
+  }
+
+  function render(){
+    setActiveNav(state.page);
+    backBtn.style.display = (state.page==="detail") ? "inline-block" : "none";
+    backBtn.onclick = ()=>{ state.page="risk"; state.selected=null; render(); };
+
+    if(state.page==="dashboard"){
+      crumb.textContent = "Inventory Overview";
+      main.innerHTML = dashboardHTML();
+      $("#goRisk").onclick = ()=>{ state.page="risk"; render(); };
+      return;
+    }
+
+    if(state.page==="risk"){
+      crumb.textContent = "Expiration Risk → Expiring Items";
+      main.innerHTML = riskHTML();
+      wireRiskHandlers();
+      return;
+    }
+
+    if(state.page==="detail"){
+      crumb.textContent = "Expiration Risk → Item Detail";
+      main.innerHTML = detailHTML(state.selected);
+      wireDetailHandlers();
+      return;
+    }
+
+    if(state.page==="finder"){
+      crumb.textContent = "Supply Finder";
+      main.innerHTML = finderHTML();
+      $("#scanBtn").onclick = ()=>alert("Prototype: scanning not implemented.");
+      return;
+    }
+  }
+
+  function dashboardHTML(){
+    // counts based on sample list; narrative says 18 total
+    const hi = DATA.filter(d=>d.risk==="High").length;
+    const med = DATA.filter(d=>d.risk==="Medium").length;
+    const lo = DATA.filter(d=>d.risk==="Low").length;
+    return `
+      <div class="card page">
+        <div class="sectionTitle">
+          <div>
+            <h2>Inventory overview</h2>
+            <p>What needs attention today</p>
+          </div>
+        </div>
+
+        <div class="grid3" style="margin-top:10px;">
+          <div class="card metric">
+            <h3>Stockouts (today)</h3>
+            <div class="value">4</div>
+            <div class="sub">2 critical items in OR</div>
+          </div>
+          <div class="card metric">
+            <h3>Overstock</h3>
+            <div class="value">11</div>
+            <div class="sub">High holding cost locations</div>
+          </div>
+          <div class="card metric" style="border-color:rgba(239,68,68,.35); background:rgba(239,68,68,.08);">
+            <h3>Expiration risk (≤ 30 days)</h3>
+            <div class="value">18</div>
+            <div class="sub">High: ${hi} • Medium: ${med} • Low: ${lo}</div>
+            <div style="margin-top:10px;">
+              <button class="btn primary" id="goRisk">View expiring items</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="hint" style="margin-top:14px;">
+          Scenario: “You’re a materials manager. Find items expiring in the next 30 days and decide what to do.”
+        </div>
+      </div>
+    `;
+  }
+
+  function riskHTML(){
+    const f = state.filters;
+    const locations = ["All", ...Array.from(new Set(DATA.map(d=>d.location)))];
+    const risks = ["All","High","Medium","Low"];
+
+    const rows = DATA
+      .map(d=>({...d, days: daysUntil(d.exp)}))
+      .filter(d=>d.days>=0 && d.days<=f.windowDays)
+      .filter(d=> f.location==="All" ? true : d.location===f.location)
+      .filter(d=> f.risk==="All" ? true : d.risk===f.risk)
+      .filter(d=>{
+        const hay = (d.item+" "+d.location+" "+d.action).toLowerCase();
+        return hay.includes((f.q||"").toLowerCase());
+      })
+      .sort((a,b)=> a.days - b.days);
+
+    const locationOpts = locations.map(l=>`<option value="${escapeHtml(l)}"${l===f.location?" selected":""}>${escapeHtml(l)}</option>`).join("");
+    const riskOpts = risks.map(r=>`<option value="${r}"${r===f.risk?" selected":""}>${r}</option>`).join("");
+
+    const rowHTML = rows.length===0 ? `
+      <tr><td colspan="8" style="color:var(--muted);">
+        No items match your filters. Try expanding the time window or clearing filters.
+      </td></tr>` :
+      rows.map(r=>`
+        <tr>
+          <td><span class="link" data-open="${r.id}">${escapeHtml(r.item)}</span></td>
+          <td>${escapeHtml(r.location)}</td>
+          <td>${r.qty}</td>
+          <td>${r.exp}</td>
+          <td>${r.days}</td>
+          <td>${pill(r.risk)}</td>
+          <td>${escapeHtml(r.action)}</td>
+          <td><span class="link" data-open="${r.id}">View</span></td>
+        </tr>
+      `).join("");
+
+    return `
+      <div class="card page">
+        <div class="sectionTitle">
+          <div>
+            <h2>Expiring items</h2>
+            <p>Next ${f.windowDays} days • Sorted by soonest expiration</p>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="field">
+            <div class="label">Time window</div>
+            <select id="windowSel">
+              ${[7,14,30,60].map(n=>`<option value="${n}"${n===f.windowDays?" selected":""}>${n} days</option>`).join("")}
+            </select>
+          </div>
+          <div class="field">
+            <div class="label">Location</div>
+            <select id="locSel">${locationOpts}</select>
+          </div>
+          <div class="field">
+            <div class="label">Risk level</div>
+            <select id="riskSel">${riskOpts}</select>
+          </div>
+          <div class="field" style="flex:1;">
+            <div class="label">Search</div>
+            <input id="q" type="search" value="${escapeAttr(f.q)}" placeholder="Search item, location, or suggested action…" />
+          </div>
+        </div>
+
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Item</th><th>Location</th><th>On‑hand</th><th>Expiration</th><th>Days left</th><th>Risk</th><th>Suggested action</th><th></th>
+              </tr>
+            </thead>
+            <tbody>${rowHTML}</tbody>
+          </table>
+        </div>
+
+        <div class="hint">Usability prompt: “Talk me through how you decide which item to click first.”</div>
+      </div>
+    `;
+  }
+
+  function detailHTML(item){
+    if(!item) return `<div class="card page"><div class="hint">No item selected.</div></div>`;
+    const days = daysUntil(item.exp);
+    const avoid = Math.round(item.valueAtRisk * 0.5);
+
+    return `
+      <div class="card page">
+        <div class="sectionTitle">
+          <div>
+            <h2>Item detail</h2>
+            <p class="muted">${escapeHtml(item.item)}</p>
+          </div>
+          <div>${pill(item.risk)}</div>
+        </div>
+
+        <div class="twoCol">
+          <div class="card kpi">
+            <div class="kpi k">Location</div>
+            <div class="kpi v">${escapeHtml(item.location)}</div>
+            <div class="hint">Primary stocking location for this lot.</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi k">On‑hand</div>
+            <div class="kpi v">${item.qty}</div>
+            <div class="hint">Available now (not reserved).</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi k">Expiration date</div>
+            <div class="kpi v">${item.exp} <span style="color:var(--muted); font-size:14px;">(${days} days)</span></div>
+            <div class="hint">Shown as “days left” to support fast triage.</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi k">Approx. value at risk</div>
+            <div class="kpi v">${money(item.valueAtRisk)}</div>
+            <div class="hint">Estimate based on unit cost × on‑hand.</div>
+          </div>
+        </div>
+
+        <div class="twoCol">
+          <div class="card kpi">
+            <div class="kpi k">Usage (last 30 days)</div>
+            <div class="kpi v">${item.usage30} units</div>
+            <div class="hint">Helps judge if use rate will “naturally” burn down stock.</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi k">Waste avoided (estimate)</div>
+            <div class="kpi v">${money(avoid)}</div>
+            <div class="hint">Illustrative metric for testing perceived value (not final math).</div>
+          </div>
+        </div>
+
+        <div style="margin-top:10px;">
+          <div class="label">Recommended actions</div>
+          <div style="display:flex; flex-direction:column; gap:10px; margin-top:10px;">
+            <button class="actionBtn" data-act="Reallocate">Reallocate ${Math.min(6,item.qty)} units to high‑volume OR<div class="hint">Creates a transfer task for supply team.</div></button>
+            <button class="actionBtn" data-act="Accelerate use">Flag for accelerated use in scheduled cases<div class="hint">Adds a note to the pick list / preference card.</div></button>
+            <button class="actionBtn" data-act="Vendor option">Discuss vendor return / consignment options<div class="hint">Opens a “next steps” checklist for sourcing.</div></button>
+          </div>
+        </div>
+
+        <div class="hint">Research prompt: “Which action feels most realistic for you—and why?”</div>
+      </div>
+    `;
+  }
+
+  function finderHTML(){
+    return `
+      <div class="card page">
+        <div class="sectionTitle">
+          <div>
+            <h2>Supply finder</h2>
+            <p>Scan at point‑of‑use or search by item name</p>
+          </div>
+        </div>
+
+        <div class="twoCol">
+          <div class="card kpi">
+            <div class="kpi k">Scan mode</div>
+            <div class="kpi v">Ready</div>
+            <div class="hint">In the real product, this would open the device camera / scanner.</div>
+            <button class="btn primary" id="scanBtn" style="margin-top:10px;">Scan barcode / RFID</button>
+          </div>
+          <div class="card kpi">
+            <div class="kpi k">Search mode</div>
+            <div class="kpi v">Type to find</div>
+            <div class="hint">Try “insulin” or “implant”. This is a stub to show navigation + intent.</div>
+            <input type="search" placeholder="Search supplies…" style="margin-top:10px; width:100%;" />
+            <div class="hint">Results would show: location, quantity, and expiration status.</div>
+          </div>
+        </div>
+
+        <div class="hint">This is a lightweight clinician view (scan/search → location/qty/expiration).</div>
+      </div>
+    `;
+  }
+
+  function wireRiskHandlers(){
+    $("#windowSel").onchange = (e)=>{ state.filters.windowDays = Number(e.target.value); render(); };
+    $("#locSel").onchange = (e)=>{ state.filters.location = e.target.value; render(); };
+    $("#riskSel").onchange = (e)=>{ state.filters.risk = e.target.value; render(); };
+    $("#q").oninput = (e)=>{ state.filters.q = e.target.value; render(); };
+
+    document.querySelectorAll("[data-open]").forEach(el=>{
+      el.onclick = ()=>{
+        const id = el.getAttribute("data-open");
+        state.selected = DATA.find(d=>d.id===id);
+        state.page = "detail";
+        render();
+      };
+    });
+  }
+
+  function wireDetailHandlers(){
+    document.querySelectorAll("[data-act]").forEach(btn=>{
+      btn.onclick = ()=>{
+        const kind = btn.getAttribute("data-act");
+        showToast("Action captured (prototype)", `You chose: ${kind}. In a real system this would create a task + audit trail.`);
+      };
+    });
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function escapeAttr(s){ return escapeHtml(s).replace(/"/g, '&quot;'); }
+
+  // nav wiring
+  document.querySelectorAll(".navitem").forEach(el=>{
+    el.addEventListener("click", ()=>{
+      const p = el.dataset.page;
+      state.page = p;
+      state.selected = null;
+      render();
+    });
+  });
+
+  resetBtn.onclick = ()=>{
+    state = { page:"dashboard", selected:null, filters:{ windowDays:30, location:"All", risk:"All", q:"" } };
+    toast.style.display="none";
+    render();
+  };
+
+  render();
+})();
+</script>
+</body>
+</html>
